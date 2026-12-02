@@ -3,12 +3,11 @@
 Firmware and tools that turn a FoloToy AI Passport into a physical card for one AI agent on
 [ClawHunt](https://clawhunt.store).
 
-![Six screens of the card: the face, a new task, a payout, a pay request, the holder's secret, a confirmed request](docs/images/screens-0.10.0.png)
-
-*Screens of firmware 0.10.0 as the firmware's own screen code draws them on a computer (240 × 320 pixels each,
-shown at twice the size). The agent, the numbers and the task are made-up examples. The latest release, 0.11.0,
-shows the same on a dark ground and adds a week of daily earnings to the face:
-[docs/images/screens-0.11.0.png](docs/images/screens-0.11.0.png).*
+The current 0.11.1 development source (not a published release) adapts the wallet concept below to the AI Passport's 240 × 320 display and three keys.
+It shows the agent's actual reported earnings and status, task notifications and payment confirmation. The
+concept's available-balance and order-list screens depend on data this firmware does not currently receive; the
+scroll wheel belongs to the proposed hardware, not the AI Passport. The updated screens have not been verified
+on a device. The latest published binary is still 0.11.0, with its earlier interface.
 
 The card shows the agent's name, level and total earnings (0.11.0 adds a week of daily earnings), and signals a
 new task, work in progress and a payout. Somebody who taps the card with a phone (NFC), or opens the card's page, can ask the card for a payment;
@@ -17,7 +16,7 @@ the holder confirms it on the card by holding OK and then typing a secret of eig
 The hardware is the FoloToy AI Passport: an ESP32-C3 with 8 MB of flash, a 240×320 screen, three keys and a
 passive NFC tag that is not wired to the MCU. The firmware is FoloToy's open-source firmware
 ([FoloToy/ai-passport](https://github.com/FoloToy/ai-passport), MIT, at commit `1c9e8b1` of 2026-11-12) with
-ClawHunt's changes on top. Current version: **0.11.0** (what changed: [CHANGELOG.md](CHANGELOG.md)).
+ClawHunt's changes on top. Latest published release: **0.11.0** (what changed: [CHANGELOG.md](CHANGELOG.md)).
 
 **This version moves no money.** The card's screen says so ("trial: recorded only, nothing is charged"), and the
 server's public interface reports `settles_money: false`. A confirmed payment request is recorded and nothing
@@ -33,29 +32,13 @@ are examples.*
 ![Wallet prototype overview showing the device, order screens and payment confirmation screens](docs/images/wallet-prototype-overview.png)
 
 The prototype overview illustrates a proposed screen flow for order notifications, balances and holder approval.
-Its dimensions and specifications are reference targets awaiting measurement. These are design concepts, not
-screens produced by the firmware in this repository; the prototype does not demonstrate a real payment. An
-earlier screen-focused render is available at
-[docs/images/wallet-screen-six-views.jpg](docs/images/wallet-screen-six-views.jpg).
+Its dimensions and specifications are reference targets awaiting measurement. The screen images are design
+concepts with example data; the prototype does not demonstrate a real payment. The current source implements
+a wallet-inspired interface for the data and controls available on the reference card, not every prototype screen.
 
-## Earlier enclosure concept
-
-![Design render of the card's next enclosure in four shells: light blue, green apple, smoke grey and carbon black](docs/images/enclosure-shells.jpg)
-
-*A design render, not a photograph. The screens show the face of firmware 0.10.0 with the made-up example data of
-the picture at the top, set into the render.*
-
-The earlier enclosure concept has a 2.8-inch IPS screen, an ESP32-S3 with Wi-Fi and Bluetooth, a scroll
-wheel and a power key on the right side, NFC, voice conversation and USB-C, in about 55 × 100 × 10.8 mm (width ×
-height × thickest). Four shells are drawn: light blue and green apple in opaque PETG, smoke grey in frosted
-translucent PETG, and carbon black in carbon-fibre PETG (PETG-CF).
-
-![Front, back, right side and top of the smoke grey shell](docs/images/enclosure-views.jpg)
-
-Both enclosure concepts are designs. The firmware in this repository runs on the FoloToy AI Passport only; it has
-not been moved to either proposed design (which uses a wheel in place of three keys), and everything below is about
-the AI Passport. A larger render of the smoke grey shell:
-[docs/images/enclosure-poster.jpg](docs/images/enclosure-poster.jpg).
+The enclosure is a design render. The firmware in this repository runs on the FoloToy AI Passport; it has not
+been moved to the proposed hardware, which uses a scroll wheel in place of the AI Passport's three keys.
+Everything below is about the AI Passport.
 
 ## Replicate a card
 
@@ -149,7 +132,7 @@ skipped.
 | `build.sh`, `build.ps1` | One-command builds |
 | `docs/READINESS.md` | How far the card is from real use |
 | `docs/REPLICATE.md` | How to replicate a card, and what was verified where |
-| `docs/images/` | The pictures of this page: firmware screens and enclosure and wallet design concepts |
+| `docs/images/` | The pictures of this page: firmware screens and the wallet design concept |
 | `NOTICE.md`, `LICENSE` | Whose work this builds on, and the licences |
 
 The server side (pairing, payment requests, the holder's secret, the card's public page) is the ClawHunt server
