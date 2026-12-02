@@ -32,8 +32,8 @@ LEGS = [
     [".X..X.X..X.X..X.", "..X..X....X..X.."],
 ]
 # These are the screen's colours (main/ui_card.c C_MINT, C_BG): change them together.
-SHELL = 0x92DAAC
-GROUND = 0x171E1C
+SHELL = 0x8CDACC
+GROUND = 0x081B25
 SIZES = [("crab_mark", 1), ("crab_big", 10)]
 
 
