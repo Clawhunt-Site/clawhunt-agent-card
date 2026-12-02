@@ -1,18 +1,12 @@
 // main/ui_card.c -- the card face and its full-screen sheets.
 //
-// One dark ground, one accent. Mint is for the screen's one number, for today and for what is live; amber says
-// the card cannot pay yet, red that it is frozen. Only two sheets leave the dark ground: a payment the server
-// took and a payout, the two moments something went through, are set in the ground's colour on a whole screen of
-// mint.
-// Every screen is set from the left edge. A sheet names itself in a tag at the top, and its one number stands
-// where the face's number stands, so the eye finds the amount in the same place on every screen.
-// Latin and digits are Cascadia Mono, smoothed; Chinese is the 12 px pixel font, at 12 and 24 px. The Latin
-// fonts fall back to the pixel font, so a Chinese name in a Latin line is still drawn.
-// The face: header (the mark, the name of the site, what the agent is doing), the number with what it counts,
-// the exact figure, three facts, the week's bars with today on the right, and at the foot the level and the
-// agent's name.
-// Layout is in absolute pixels for the 240x320 panel; text is placed by its baseline. The BSP masks the final
-// frame to a 30 px corner radius, so nothing stands in the corners.
+// Wallet-inspired dark blue screens with mint accents, adapted to the existing 240x320 AI Passport.
+// The face shows the real earnings label and amount supplied by the server or host, an agent status card,
+// compact facts and a week of earnings. It does not imply that earnings are a spendable wallet balance.
+// Full-screen sheets preserve the existing task, pairing and payment state machine and three-key controls.
+// Amounts and request codes come from the existing model; the card still records trial confirmations only.
+// Latin and digits use Cascadia Mono; Chinese uses the 12 px and 24 px Fusion Pixel fonts.
+// Layout is in absolute pixels; the BSP masks the final frame to a 30 px corner radius.
 #include "ui_card.h"
 
 #include "card_identity.h"
@@ -37,17 +31,17 @@ LV_FONT_DECLARE(font_big26);
 LV_FONT_DECLARE(font_big21);
 
 // tools/gen_crab.py bakes C_MINT and C_BG into the crab: change them together.
-#define C_BG     0x171E1C   // the ground
-#define C_PANEL  0x202926   // a row that stands out from the ground
-#define C_LINE   0x2F3B37   // hairlines, empty slots, a neutral tag
-#define C_MINT   0x92DAAC   // the number, today, live
-#define C_LEAF   0x2F6E4A   // the days before today
-#define C_TEXT   0xE3ECE7
-#define C_SOFT   0x94A39C   // secondary type
-#define C_MUTE   0x66756E   // labels
+#define C_BG     0x081B25   // the ground
+#define C_PANEL  0x112F3B   // a row that stands out from the ground
+#define C_LINE   0x35535B   // hairlines, empty slots, a neutral tag
+#define C_MINT   0x8CDACC   // the number, today, live
+#define C_LEAF   0x397F7D   // the days before today
+#define C_TEXT   0xE8F3F3
+#define C_SOFT   0xA7BDC1   // secondary type
+#define C_MUTE   0x76949A   // labels
 #define C_AMBER  0xF0B95A   // the card cannot pay yet; something did not go through
 #define C_RED    0xEF7D6C   // the card is frozen
-#define C_DEEP   0x1F4A33   // secondary type on mint
+#define C_DEEP   0x164B50   // secondary type on mint
 #define C_WHITE  0xFFFFFF   // the plate under a QR code
 
 #define SCREEN_W        240
@@ -59,12 +53,12 @@ LV_FONT_DECLARE(font_big21);
 #define LABEL_BASE      50
 #define NUMBER_BASE     116
 #define EXACT_BASE      138
-#define FACTS_BASE      156
-#define BARS_TOP        172
-#define BARS_BASE       246
+#define FACTS_BASE      224
+#define BARS_TOP        234
+#define BARS_BASE       255
 #define BAR_W           24
 #define BAR_STEP        31    // seven bars: 6 * 31 + 24 = 210
-#define DAYS_BASE       262
+#define DAYS_BASE       269
 #define FOOT_LINE_Y     274
 #define FOOT_BASE       297
 #define TOAST_Y         280
@@ -79,7 +73,6 @@ LV_FONT_DECLARE(font_big21);
 
 #define ANIM_TICK_MS    160
 #define BUBBLE_MS       1400
-#define DOT_COUNT       14
 #define SLOT_SIZE       20    // one square per press of the holder's secret
 #define SLOT_STEP       27    // eight of them across the sheet: 7 * 27 + 20 = 209
 
@@ -119,6 +112,7 @@ static lv_obj_t *s_screen;
 static lv_obj_t *s_crab;
 static lv_obj_t *s_state;            // the header's word
 static lv_obj_t *s_state_dot;
+static lv_obj_t *s_activity;         // current agent state, in the wallet activity card
 static lv_obj_t *s_money_label;
 static lv_obj_t *s_number;           // holds the number's glyph runs; rebuilt when the number changes
 static lv_obj_t *s_exact;
@@ -394,6 +388,7 @@ static void header_refresh(void)
         if (kind == FACE_STOP) color = C_RED;
     }
     lv_label_set_text(s_state, shown);
+    lv_label_set_text(s_activity, told ? s_line : "--");
     lv_obj_set_style_text_color(s_state, lv_color_hex(color), 0);
     lv_obj_set_pos(s_state_dot, SCREEN_W - MARGIN - width_of(s_state) - 11, HEAD_BASE - 8);
     lv_obj_set_style_bg_opa(s_state_dot, told ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
@@ -474,10 +469,18 @@ void ui_card_init(void)
     lv_obj_remove_flag(s_screen, LV_OBJ_FLAG_SCROLLABLE);
 
     build_header();
+    box(s_screen, MARGIN, 30, FULL_W, 1, C_LINE);
     s_money_label = caps(s_screen, C_MUTE, MARGIN, LABEL_BASE, "");
     lv_obj_set_style_text_letter_space(put_right(s_screen, &font_mono11, C_MUTE, LABEL_BASE, "USD"), 1, 0);
     s_number = number(s_screen, NUMBER_BASE, "--", "", C_MUTE, C_TEXT);
     s_exact = put(s_screen, &font_mono14, C_TEXT, MARGIN, EXACT_BASE, "");
+    lv_obj_t *activity = box(s_screen, MARGIN, 146, FULL_W, 62, C_PANEL);
+    lv_obj_set_style_radius(activity, 6, 0);
+    lv_obj_set_style_border_width(activity, 1, 0);
+    lv_obj_set_style_border_color(activity, lv_color_hex(C_LINE), 0);
+    caps(activity, C_MINT, 10, 21, "AGENT STATUS");
+    s_activity = put(activity, &font_px12, C_TEXT, 10, 44, "--");
+    one_line(s_activity, FULL_W - 20);
     s_facts = holder(s_screen);
     s_guard_mark = box(s_screen, MARGIN, FACTS_BASE - 12, 3, 15, C_AMBER);
     s_guard_text = put(s_screen, &font_px12, C_AMBER, MARGIN + 8, FACTS_BASE, "");
@@ -640,7 +643,7 @@ void ui_card_set_net(const char *text_utf8)
 
 // ---- sheets ---------------------------------------------------------------
 
-// A sheet on the dark ground, or (mint) the one that says something went through.
+// Open a full-screen sheet; callers use the dark wallet ground.
 static void sheet_open(bool mint)
 {
     ui_overlay_close();
@@ -733,38 +736,6 @@ static void countdown(int y, int ttl_ms)
     lv_anim_start(&drain);
 }
 
-static void dot_move(void *dot, int32_t y)
-{
-    lv_obj_set_y(dot, y);
-}
-
-static void dot_done(lv_anim_t *anim)
-{
-    lv_obj_delete(anim->var);
-}
-
-// Dots fall in for money earned and fly up and away for money spent.
-static void scatter_dots(bool upward)
-{
-    static const uint32_t COLORS[3] = { C_BG, C_LEAF, C_WHITE };
-    const int32_t from = upward ? SCREEN_H + 4 : -14;
-    const int32_t to = upward ? -14 : SCREEN_H + 4;
-    for (int i = 0; i < DOT_COUNT; i++) {
-        lv_obj_t *dot = box(s_overlay, (int)lv_rand(10, SCREEN_W - 24), from, 12, 12, COLORS[i % 3]);
-        lv_obj_set_style_radius(dot, 6, 0);
-        lv_anim_t move;
-        lv_anim_init(&move);
-        lv_anim_set_var(&move, dot);
-        lv_anim_set_exec_cb(&move, dot_move);
-        lv_anim_set_values(&move, from, to);
-        lv_anim_set_duration(&move, lv_rand(1000, 1400));
-        lv_anim_set_delay(&move, lv_rand(0, 600));
-        lv_anim_set_path_cb(&move, lv_anim_path_ease_in);
-        lv_anim_set_completed_cb(&move, dot_done);
-        lv_anim_start(&move);
-    }
-}
-
 // The sheet's number: an amount, dollars large and cents small.
 static void amount(int cents, uint32_t color, uint32_t small_color)
 {
@@ -776,6 +747,9 @@ static void amount(int cents, uint32_t color, uint32_t small_color)
 void ui_overlay_offer(const card_offer_t *offer)
 {
     sheet_open(false);
+    // Place the panel behind the amount and text, including descenders at the number's baseline.
+    lv_obj_t *details = box(s_overlay, MARGIN - 6, 128, FULL_W + 12, 98, C_PANEL);
+    lv_obj_set_style_radius(details, 6, 0);
     tag("新单", C_MINT, C_BG);
     // A task the server told of is one the agent has already bid on, or that a buyer handed to it:
     // the sheet says which, and that OK only puts the sheet away. Nothing can be taken from here.
@@ -786,6 +760,7 @@ void ui_overlay_offer(const card_offer_t *offer)
     } else {
         amount(offer->amount_cents, C_MINT, C_TEXT);
     }
+    // Keep the task details together as a card, like the wallet prototype.
     // Two lines at most, so a long title never runs into what is below it.
     const int under = block(&font_px24, C_TEXT, 130, offer->title, 2);
     char note[40];
@@ -797,15 +772,16 @@ void ui_overlay_offer(const card_offer_t *offer)
 
 void ui_overlay_paid(const card_paid_t *paid)
 {
-    sheet_open(true);
-    tag("到账", C_BG, C_MINT);
-    caps(s_overlay, C_LEAF, MARGIN, SHEET_LABEL, "NET \xC2\xB7 USD");
-    amount(paid->net_cents, C_BG, C_BG);
+    sheet_open(false);
+    lv_obj_t *details = box(s_overlay, MARGIN - 6, 130, FULL_W + 12, 66, C_PANEL);
+    lv_obj_set_style_radius(details, 6, 0);
+    tag("到账", C_MINT, C_BG);
+    caps(s_overlay, C_SOFT, MARGIN, SHEET_LABEL, "NET \xC2\xB7 USD");
+    amount(paid->net_cents, C_MINT, C_TEXT);
     line(&font_px24, s_ink, 152, "买家验收了");
     char note[CARD_TITLE_MAX + 16];
     snprintf(note, sizeof(note), "#%d %s", paid->id, paid->title);
     line(&font_px12, s_soft, 180, note);
-    scatter_dots(false);
 }
 
 // A poster: the crab, big, waving its claws over the new level.
@@ -846,7 +822,8 @@ static void payee(int baseline, const card_pay_t *pay)
 static void pay_mark(const card_pay_t *pay)
 {
     if (pay->code[0]) {
-        lv_obj_t *frame = box(s_overlay, MARGIN, 166, 10, 25, C_BG);
+        lv_obj_t *frame = box(s_overlay, MARGIN, 166, 10, 25, C_PANEL);
+        lv_obj_set_style_radius(frame, 4, 0);
         lv_obj_set_style_border_width(frame, 1, 0);
         lv_obj_set_style_border_color(frame, lv_color_hex(C_LINE), 0);
         lv_obj_t *name = put(frame, &font_px12, C_SOFT, 8, 17, "核对码");
@@ -974,10 +951,10 @@ void ui_overlay_pay_done(const card_pay_t *pay, bool paid)
         line(&font_px12, C_SOFT, 150, pay->remote ? "这一笔已作废" : "这笔钱还在你卡里");
         return;
     }
-    sheet_open(true);
-    tag(pay->remote ? "已确认" : "已付款", C_BG, C_MINT);
-    caps(s_overlay, C_LEAF, MARGIN, SHEET_LABEL, "PAID \xC2\xB7 USD");
-    amount(pay->amount_cents, C_BG, C_BG);
+    sheet_open(false);
+    tag(pay->remote ? "已确认" : "已付款", C_MINT, C_BG);
+    caps(s_overlay, C_SOFT, MARGIN, SHEET_LABEL, pay->remote ? "CONFIRMED \xC2\xB7 USD" : "PAID \xC2\xB7 USD");
+    amount(pay->amount_cents, C_MINT, C_TEXT);
     payee(152, pay);
 
     char note[CARD_TITLE_MAX + 24];
@@ -989,7 +966,6 @@ void ui_overlay_pay_done(const card_pay_t *pay, bool paid)
     } else {
         line(&font_px12, s_soft, 180, "试运行，没有扣款");
     }
-    scatter_dots(true);
 }
 
 // Something did not go through. The tag is amber; red is kept for the one thing that stops the card: frozen.

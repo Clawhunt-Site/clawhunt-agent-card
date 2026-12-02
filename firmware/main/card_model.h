@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define CARD_FW_VERSION "0.11.0"
+#define CARD_FW_VERSION "0.11.1"  // development source; 0.11.0 remains the published release
 #define CARD_TITLE_MAX  64   // bytes, including the terminating NUL
 #define CARD_NAME_MAX   24
 #define CARD_CELL_COUNT 3
