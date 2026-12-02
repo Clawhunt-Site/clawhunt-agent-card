@@ -23,23 +23,38 @@ ClawHunt's changes on top. Current version: **0.11.0** (what changed: [CHANGELOG
 server's public interface reports `settles_money: false`. A confirmed payment request is recorded and nothing
 else. How far the card is from handling real payments: [docs/READINESS.md](docs/READINESS.md).
 
-## The next enclosure
+## Agent Wallet design concept
+
+![Six views of the slim, smoke-grey Agent Wallet concept, showing the screen, back, side and top](docs/images/wallet-slim-six-views.jpg)
+
+*Design render of a slim scroll-wheel wallet, not a photograph of a built device. The screen content and amounts
+are examples.*
+
+![Wallet prototype overview showing the device, order screens and payment confirmation screens](docs/images/wallet-prototype-overview.png)
+
+The prototype overview illustrates a proposed screen flow for order notifications, balances and holder approval.
+Its dimensions and specifications are reference targets awaiting measurement. These are design concepts, not
+screens produced by the firmware in this repository; the prototype does not demonstrate a real payment. An
+earlier screen-focused render is available at
+[docs/images/wallet-screen-six-views.jpg](docs/images/wallet-screen-six-views.jpg).
+
+## Earlier enclosure concept
 
 ![Design render of the card's next enclosure in four shells: light blue, green apple, smoke grey and carbon black](docs/images/enclosure-shells.jpg)
 
 *A design render, not a photograph. The screens show the face of firmware 0.10.0 with the made-up example data of
 the picture at the top, set into the render.*
 
-The card is getting an enclosure of its own: a 2.8-inch IPS screen, an ESP32-S3 with Wi-Fi and Bluetooth, a scroll
+The earlier enclosure concept has a 2.8-inch IPS screen, an ESP32-S3 with Wi-Fi and Bluetooth, a scroll
 wheel and a power key on the right side, NFC, voice conversation and USB-C, in about 55 × 100 × 10.8 mm (width ×
 height × thickest). Four shells are drawn: light blue and green apple in opaque PETG, smoke grey in frosted
 translucent PETG, and carbon black in carbon-fibre PETG (PETG-CF).
 
 ![Front, back, right side and top of the smoke grey shell](docs/images/enclosure-views.jpg)
 
-What exists of it here is the design. The firmware in this repository runs on the FoloToy AI Passport only: it has
-not been moved to the new board (another MCU, a wheel in place of three keys), and everything below is about the
-AI Passport. A larger render of the smoke grey shell:
+Both enclosure concepts are designs. The firmware in this repository runs on the FoloToy AI Passport only; it has
+not been moved to either proposed design (which uses a wheel in place of three keys), and everything below is about
+the AI Passport. A larger render of the smoke grey shell:
 [docs/images/enclosure-poster.jpg](docs/images/enclosure-poster.jpg).
 
 ## Replicate a card
@@ -134,7 +149,7 @@ skipped.
 | `build.sh`, `build.ps1` | One-command builds |
 | `docs/READINESS.md` | How far the card is from real use |
 | `docs/REPLICATE.md` | How to replicate a card, and what was verified where |
-| `docs/images/` | The pictures of this page: the firmware's screens, and the design renders of the next enclosure |
+| `docs/images/` | The pictures of this page: firmware screens and enclosure and wallet design concepts |
 | `NOTICE.md`, `LICENSE` | Whose work this builds on, and the licences |
 
 The server side (pairing, payment requests, the holder's secret, the card's public page) is the ClawHunt server
